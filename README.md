@@ -30,32 +30,36 @@
 │   ├── build_csv.py      解析 HTML → nm_gk_score.csv
 │   └── nm_gk_score.csv   统一格式数据（year, category, score, cumulative）
 ├── 项目代码/
-│   ├── app.py            Flask 应用（采集/清洗/分析/可视化四段）
+│   ├── app.py            Flask 应用：登录 + SQL 分析页 + /api/summary
 │   ├── db/
 │   │   ├── init_gk.sql   建库建表语句
 │   │   ├── build_load.py CSV → load_gk.sql（含窗口函数更新本段人数）
 │   │   ├── analysis.sql  10 条分析 SQL（含 EXPLAIN 对比）
 │   │   ├── week2.sql     窗口函数专项练习（三兄弟 / 前 N / 累计 / 环比 / 索引）
 │   │   └── run_analysis.py 执行分析并导出 JSON
-│   └── templates/        ECharts 页面
+│   └── templates/        base / login / register / gk 四个页面
 └── 实验报告/             课程实验报告 5 份
 ```
 
 ## 复现步骤
 
 ```bash
-# 1. 解析原始页面，生成 CSV
+# 1. 安装依赖（只需两个库）
+pip install flask pymysql
+
+# 2. 解析原始页面，生成 CSV
 python 真实数据/build_csv.py
 
-# 2. 生成入库 SQL 并执行（需 MySQL 8）
+# 3. 生成入库 SQL 并执行（需 MySQL 8）
 python 项目代码/db/build_load.py
 mysql -u root -p --default-character-set=utf8mb4 < 项目代码/db/load_gk.sql
 
-# 3. 跑分析，结果写入 data/analysis_mysql.json
+# 4. 跑分析，结果导出 JSON（页面本身直接查库，此步可选）
 python 项目代码/db/run_analysis.py
 
-# 4. 启动页面查看图表
+# 5. 启动页面
 python 项目代码/app.py
+# 打开 http://127.0.0.1:5000 ，先注册账号再登录
 ```
 
 ## 表结构
