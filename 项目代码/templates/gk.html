@@ -39,6 +39,11 @@
     </div>
 
     <div class="card mb-4">
+        <div class="card-header">600 分以上占比趋势（2022–2025，科类已统一口径）</div>
+        <div class="card-body"><div id="trendChart" style="height:360px;"></div></div>
+    </div>
+
+    <div class="card mb-4">
         <div class="card-header">各年各科类 600 分以上占比（%）</div>
         <div class="card-body"><div id="ratioChart" style="height:360px;"></div></div>
     </div>
@@ -102,6 +107,31 @@
 <script>
 const ratio = {{ ratio600|tojson }};
 const dist = {{ dist|tojson }};
+const trend = {{ trend|tojson }};
+
+// 折线：把「科类+年份」的长表转成两条按年的序列
+const tracks = [...new Set(trend.map(r => r.track))];
+const years = [...new Set(trend.map(r => r.year))].sort();
+
+const tc = echarts.init(document.getElementById('trendChart'));
+tc.setOption({
+    tooltip: { trigger: 'axis' },
+    legend: { data: tracks, top: 8 },
+    grid: { left: 50, right: 20, top: 50, bottom: 40 },
+    xAxis: { type: 'category', data: years },
+    yAxis: { type: 'value', name: '600+ 占比 %' },
+    series: tracks.map(t => ({
+        name: t,
+        type: 'line',
+        smooth: true,
+        symbolSize: 8,
+        data: years.map(y => {
+            const row = trend.find(x => x.track === t && x.year === y);
+            return row ? row.pct_600 : null;
+        }),
+        label: { show: true, formatter: '{c}%' }
+    }))
+});
 
 const rc = echarts.init(document.getElementById('ratioChart'));
 rc.setOption({
@@ -126,6 +156,6 @@ dc.setOption({
     series: [{ type: 'bar', data: dist.map(r => r.students), itemStyle: { color: '#e6a23c' } }]
 });
 
-window.addEventListener('resize', () => { rc.resize(); dc.resize(); });
+window.addEventListener('resize', () => { rc.resize(); dc.resize(); tc.resize(); });
 </script>
 {% endblock %}

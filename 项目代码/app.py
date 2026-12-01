@@ -310,6 +310,20 @@ SQL_HOT = """
         from nm_gk_score
     ) t where rk = 1 order by year, category
 """
+# 600 分以上占比趋势：2025 年科类改名（文科→历史类、理科→物理类），
+# 先映射成「文史 / 理工」统一口径，再按年聚合，否则折线会断档
+SQL_TREND = """
+    select
+        case when category in ('文科','历史类') then '文史'
+             when category in ('理科','物理类') then '理工' end as track,
+        year,
+        round(100.0 * sum(case when score >= 600 then band_count else 0 end)
+              / max(cumulative), 2) as pct_600
+    from nm_gk_score
+    where category in ('文科','历史类','理科','物理类')
+    group by track, year
+    order by track, year
+"""
 
 
 @app.route('/gk')
@@ -331,13 +345,14 @@ def gk_analysis():
             ratio600 = q(SQL_600)
             dist = q(SQL_DIST)
             hot = q(SQL_HOT)
+            trend = q(SQL_TREND)
             cur.execute("select count(*) as n, min(year) as y1, max(year) as y2 from nm_gk_score")
             summary = cur.fetchone()
     finally:
         conn.close()
 
     return render_template('gk.html', scale=scale, ratio600=ratio600,
-                           dist=dist, hot=hot, summary=summary)
+                           dist=dist, hot=hot, trend=trend, summary=summary)
 
 
 if __name__ == '__main__':
